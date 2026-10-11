@@ -3,6 +3,8 @@ import pino from "pino";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import type { AppConfig } from "../src/config/env.js";
+import type { PrismaClient } from "@prisma/client";
+import { CURRENT_CONSENT_VERSION } from "@atlas/shared";
 import { createApp } from "../src/app.js";
 
 const config = {
@@ -28,6 +30,22 @@ function makeApp(options: {
   rateLimitOverride?: { windowMs: number; limit: number };
   testRoutes?: Router;
 } = {}) {
+  const profile = {
+    id: "00000000-0000-4000-8000-000000000001",
+    clerkUserId: "clerk_test_user",
+    email: "test-user@example.invalid",
+    displayName: "Test User",
+    role: "BUYER",
+    brokerId: null,
+    consentVersion: CURRENT_CONSENT_VERSION,
+    consentAt: new Date("2026-10-01T00:00:00.000Z"),
+    deactivatedAt: null,
+    createdAt: new Date("2026-10-01T00:00:00.000Z"),
+    updatedAt: new Date("2026-10-01T00:00:00.000Z"),
+  };
+  const db = {
+    user: { findUnique: async () => profile },
+  } as unknown as PrismaClient;
   return createApp({
     config,
     logger: pino({ level: "silent" }),
@@ -35,6 +53,9 @@ function makeApp(options: {
     readinessCheck: options.readinessCheck ?? (async () => undefined),
     rateLimitOverride: options.rateLimitOverride,
     testRoutes: options.testRoutes,
+    tokenVerifier: { verify: async (token) => token === "test-token" ? { clerkUserId: "clerk_test_user" } : null },
+    clerkUsers: { getProfile: async () => ({ primaryEmail: null, primaryEmailVerified: false, displayName: null }) },
+    db,
   });
 }
 
@@ -107,7 +128,10 @@ describe("operational API", () => {
   it("returns INTERNAL without leaking a thrown error stack", async () => {
     const routes = Router();
     routes.get("/__test/error", () => { throw new Error("private implementation detail"); });
-    const response = await request(makeApp({ testRoutes: routes })).get("/__test/error").expect(500);
+    const response = await request(makeApp({ testRoutes: routes }))
+      .get("/api/v1/__test/error")
+      .set("Authorization", "Bearer test-token")
+      .expect(500);
     expect(response.body).toEqual({
       error: {
         code: "INTERNAL",
