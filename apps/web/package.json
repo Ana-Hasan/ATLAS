@@ -14,16 +14,18 @@
     "node": "24.x"
   },
   "dependencies": {
+    "@atlas/shared": "workspace:*",
+    "@clerk/nextjs": "7.9.4",
     "next": "16.3.8",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.0",
     "@types/node": "^24.0.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
-    "@testing-library/jest-dom": "^6.9.1",
-    "@testing-library/react": "^16.3.0",
     "jsdom": "^27.0.1",
     "typescript": "^5.9.3",
     "vitest": "^3.2.4"

@@ -154,7 +154,11 @@ export default function StatusPage() {
       <div className="main-column" id="overview">
         <header className="topbar">
           <div className="breadcrumb"><span>Atlas</span><span className="crumb-slash">/</span><strong>Status</strong></div>
-          <div className="topbar-meta"><span className="environment-dot" />Service monitor</div>
+          <div className="topbar-actions">
+            <a href="/sign-in">Sign in</a>
+            <a className="topbar-signup" href="/sign-up">Create account</a>
+            <div className="topbar-meta"><span className="environment-dot" />Service monitor</div>
+          </div>
         </header>
 
         <div className="page-content">
