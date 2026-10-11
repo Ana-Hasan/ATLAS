@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Project Atlas API
-  version: 1.0.0
+  version: 2.0.0
   description: API contract for the Atlas MVP. Roles are loaded from the local users table.
 servers:
   - url: /api/v1
@@ -53,7 +53,10 @@ paths:
     post:
       operationId: registerUser
       summary: Create or refresh the local user row for the authenticated Clerk identity
-      x-allowed-roles: [BUYER, SELLER]
+      description: Requires a verified Clerk identity with a verified primary email; a local user is not required. The BUYER or SELLER role in the request is only the caller's requested role. A matching unclaimed broker provision makes the response role BROKER and ignores the requested role. An identity without a verified primary email receives 422 PRECONDITION_FAILED with details.missing=["verified_email"].
+      x-authenticated-identity-required: true
+      x-local-user-required: false
+      x-requested-roles: [BUYER, SELLER]
       parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
       requestBody:
         required: true
@@ -80,6 +83,7 @@ paths:
     get:
       operationId: getMe
       summary: Read the caller's local profile
+      description: Requires an existing local user. An authenticated identity without a local user receives 401 UNAUTHENTICATED.
       x-allowed-roles: [BUYER, SELLER, BROKER, ADMIN]
       responses:
         '200':
@@ -87,7 +91,6 @@ paths:
           headers: {X-Request-Id: {$ref: '#/components/headers/XRequestId'}}
           content: {application/json: {schema: {$ref: '#/components/schemas/User'}}}
         '401': {$ref: '#/components/responses/Unauthenticated'}
-        '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
   /properties:
     get:
@@ -545,7 +548,7 @@ components:
       headers: {X-Request-Id: {$ref: '#/components/headers/XRequestId'}}
       content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}, example: {error: {code: VALIDATION_FAILED, message: Request validation failed, details: {}, request_id: '00000000-0000-4000-8000-000000000001'}}}}
     Unauthenticated:
-      description: Authentication is missing or invalid.
+      description: Authentication is missing or invalid. An authenticated identity without a local user on a protected route may receive details.reason=REGISTRATION_REQUIRED.
       headers: {X-Request-Id: {$ref: '#/components/headers/XRequestId'}}
       content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}, example: {error: {code: UNAUTHENTICATED, message: Authentication required, details: {}, request_id: '00000000-0000-4000-8000-000000000001'}}}}
     Forbidden:
@@ -676,7 +679,7 @@ components:
       properties:
         display_name: {type: string, minLength: 1, maxLength: 120}
         role: {type: string, enum: [BUYER, SELLER]}
-        consent_version: {type: string, minLength: 1, maxLength: 40}
+        consent_version: {type: string, enum: [consent-2026-10-v1]}
     CreatePropertyRequest:
       type: object
       additionalProperties: false
