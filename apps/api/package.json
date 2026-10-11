@@ -19,7 +19,8 @@
     "db:migration:create": "prisma migrate dev --create-only",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "node --env-file-if-exists=.env --import tsx prisma/seed.ts",
-    "db:reset": "node --env-file-if-exists=.env --import tsx prisma/reset.ts"
+    "db:reset": "node --env-file-if-exists=.env --import tsx prisma/reset.ts",
+    "promote-admin": "node --env-file-if-exists=.env --import tsx prisma/promote-admin.ts"
   },
   "dependencies": {
     "@atlas/shared": "workspace:*",
