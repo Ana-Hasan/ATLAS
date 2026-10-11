@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
-import { Pool } from "pg";
 import { createApp } from "./app.js";
 import { loadConfig } from "./config/env.js";
+import { closeDb, getDb } from "./lib/db/index.js";
 import { createLogger } from "./lib/logger.js";
 
 function start(): void {
@@ -15,17 +15,12 @@ function start(): void {
   }
 
   const logger = createLogger(config.LOG_LEVEL);
-  const pool = new Pool({
-    connectionString: config.DATABASE_URL,
-    connectionTimeoutMillis: 1_000,
-    max: 5,
-  });
   const app = createApp({
     config,
     logger,
     version: process.env.npm_package_version ?? "1.0.0",
     readinessCheck: async () => {
-      await pool.query("SELECT 1");
+      await getDb().$queryRaw`SELECT 1`;
     },
   });
   const server = createServer(app);
@@ -47,17 +42,19 @@ function start(): void {
 
     server.close((error) => {
       clearTimeout(forceClose);
-      void pool.end().then(() => {
-        if (error) {
-          logger.error({ err: error, signal }, "HTTP server shutdown failed");
+      void closeDb()
+        .then(() => {
+          if (error) {
+            logger.error({ err: error, signal }, "HTTP server shutdown failed");
+            process.exitCode = 1;
+            return;
+          }
+          logger.info({ signal }, "Graceful shutdown complete");
+        })
+        .catch((databaseError: unknown) => {
+          logger.error({ err: databaseError, signal }, "Database shutdown failed");
           process.exitCode = 1;
-          return;
-        }
-        logger.info({ signal }, "Graceful shutdown complete");
-      }).catch((poolError: unknown) => {
-        logger.error({ err: poolError, signal }, "Database pool shutdown failed");
-        process.exitCode = 1;
-      });
+        });
     });
   };
 
