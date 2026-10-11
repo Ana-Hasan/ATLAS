@@ -22,6 +22,8 @@
     "db:reset": "node --env-file-if-exists=.env --import tsx prisma/reset.ts"
   },
   "dependencies": {
+    "@atlas/shared": "workspace:*",
+    "@clerk/express": "2.1.67",
     "@prisma/adapter-pg": "7.10.0",
     "@prisma/client": "7.10.0",
     "cors": "^2.8.5",

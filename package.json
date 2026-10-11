@@ -8,10 +8,10 @@
   },
   "scripts": {
     "dev": "concurrently -k -n api,web -c blue,magenta \"pnpm --filter @atlas/api dev\" \"pnpm --filter @atlas/web dev\"",
-    "build": "pnpm -r --if-present build",
+    "build": "pnpm --filter @atlas/shared build && pnpm --filter @atlas/api build && pnpm --filter @atlas/web build",
     "lint": "eslint .",
-    "typecheck": "pnpm -r --if-present typecheck",
-    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm --filter @atlas/shared build && pnpm -r --if-present typecheck",
+    "test": "pnpm --filter @atlas/shared build && pnpm -r --if-present test",
     "format:check": "prettier --check ."
   },
   "devDependencies": {
